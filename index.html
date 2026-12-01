@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="大将怪兽摧毁（MonsterDeleter）网页版交互演示：右键文件或开启狙击模式召唤大将怪兽，使用原版透明序列帧与音效，一脚踢爆文件并安全移入回收站。" />
+  <title>大将怪兽摧毁 · MonsterDeleter 网页版</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="desktop-stage">
+    <!-- Scenic Wallpaper -->
+    <svg class="wallpaper-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="mtn1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e3a5f" stop-opacity="0.55" />
+          <stop offset="100%" stop-color="#0b1628" stop-opacity="0.92" />
+        </linearGradient>
+        <linearGradient id="mtn2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#162d4c" stop-opacity="0.7" />
+          <stop offset="100%" stop-color="#091322" stop-opacity="0.98" />
+        </linearGradient>
+      </defs>
+      <circle cx="1140" cy="190" r="110" fill="#fde68a" opacity="0.08" />
+      <circle cx="1140" cy="190" r="56" fill="#fef3c7" opacity="0.11" />
+      <path d="M0 640 L210 470 L430 590 L690 410 L960 560 L1210 430 L1440 540 L1440 900 L0 900 Z" fill="url(#mtn1)" />
+      <path d="M0 720 L180 595 L390 675 L620 535 L880 650 L1140 545 L1440 655 L1440 900 L0 900 Z" fill="url(#mtn2)" />
+    </svg>
+
+    <!-- Header -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <span class="brand-badge">怪</span>
+        <div class="brand-text">
+          <h1 class="brand-title">大将怪兽摧毁 · MonsterDeleter 网页版</h1>
+          <p class="brand-subtitle">右键文件选择「召唤大将怪兽摧毁」或开启「狙击模式」，原版序列帧与 BGM/音效全还原</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="phase-badge" class="pill pill-status">素材加载中...</span>
+        <span class="pill pill-counter">已踢爆 <strong id="destroyed-count">0</strong></span>
+      </div>
+    </header>
+
+    <!-- Desktop Icons -->
+    <main id="desktop-icons"></main>
+
+    <!-- Sprite & Explosion Canvas -->
+    <canvas id="monster-canvas"></canvas>
+
+    <!-- Sniper Targeting Overlay -->
+    <div id="sniper-overlay">
+      <img id="sniper-bg-img" src="./assets/sprites/select_bg.webp" alt="" />
+      <div id="sniper-dim"></div>
+      <div class="sniper-prompt-wrap">
+        <div class="sniper-title">请选择你要摧毁的文件</div>
+        <div id="sniper-lock-readout" class="sniper-readout">
+          移动红色准星瞄准桌面文件并点击 · 按 ESC 取消
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Red Sniper Reticle -->
+    <svg id="sniper-reticle" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="12" fill="none" stroke="#ff0000" stroke-width="2" />
+      <line x1="20" y1="0" x2="20" y2="16" stroke="#ff0000" stroke-width="2" />
+      <line x1="20" y1="24" x2="20" y2="40" stroke="#ff0000" stroke-width="2" />
+      <line x1="0" y1="20" x2="16" y2="20" stroke="#ff0000" stroke-width="2" />
+      <line x1="24" y1="20" x2="40" y2="20" stroke="#ff0000" stroke-width="2" />
+    </svg>
+
+    <!-- Speech Bubble & Choices -->
+    <div id="speech-bubble">喂，是这个吗？</div>
+    <div id="choice-panel">
+      <button id="btn-yes" class="choice-btn" type="button">是的</button>
+      <button id="btn-ying" class="choice-btn" type="button">嘤嘤嘤就是这个</button>
+      <button id="btn-cancel-kick" class="choice-btn-secondary" type="button">算了放过它</button>
+    </div>
+
+    <!-- Right-Click Context Menu -->
+    <div id="context-menu" role="menu">
+      <div class="ctx-header" id="ctx-filename">file.txt</div>
+      <div class="ctx-item monster-action" id="ctx-summon">
+        <span>🦖</span>
+        <span>召唤大将怪兽摧毁</span>
+      </div>
+      <div class="ctx-item" id="ctx-open">
+        <span>📂</span>
+        <span>打开文件</span>
+      </div>
+      <div class="ctx-item" id="ctx-info">
+        <span>ℹ️</span>
+        <span>查看属性</span>
+      </div>
+    </div>
+
+    <!-- Taskbar -->
+    <footer id="taskbar">
+      <div class="taskbar-left">
+        <button id="btn-sniper" type="button" class="tb-btn tb-btn-primary">
+          <span>🎯</span>
+          <span>开启狙击模式</span>
+        </button>
+        <button id="btn-quick-kick" type="button" class="tb-btn tb-btn-amber">
+          <span>⚡</span>
+          <span class="label-desktop">随机召唤踢一个</span>
+          <span class="label-mobile">随机踢</span>
+        </button>
+        <button id="btn-add-file" type="button" class="tb-btn tb-btn-ghost">
+          <span>➕</span>
+          <span class="label-desktop">新建倒霉文件</span>
+          <span class="label-mobile">新建</span>
+        </button>
+      </div>
+
+      <div class="taskbar-right">
+        <button id="btn-open-trash" type="button" class="tb-btn tb-btn-ghost">
+          <span>🗑️</span>
+          <span class="label-desktop">回收站</span>
+          <span id="trash-badge" class="badge-count">0</span>
+        </button>
+        <button id="btn-sound" type="button" class="tb-btn tb-btn-ghost" title="切换原版 BGM 与音效">
+          <span id="sound-icon">🔊</span>
+          <span class="label-desktop" id="sound-label">原版音效开</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+    <!-- Recycle Bin Modal -->
+    <div id="trash-modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon">🗑️</span>
+            <h2 class="modal-title">回收站（安全恢复区）</h2>
+          </div>
+          <button id="btn-close-trash" type="button" class="modal-close-btn">关闭</button>
+        </div>
+        <div class="modal-body" id="trash-list"></div>
+        <div class="modal-footer">
+          <span class="modal-hint">同原版 send2trash：后悔了可以捞回来</span>
+          <button id="btn-restore-all" type="button" class="btn-restore-all">全部恢复</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
